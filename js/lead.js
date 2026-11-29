@@ -22,8 +22,8 @@
     const baseAvg = opts.baseAvg || E.compute(model, {}, compiled).results.avg_check;
     const sk = (model.lead_magnet && model.lead_magnet.skeleton) || {};
     const defaults = defaultsFrom(model, baseAvg, opts.prefill);
-    const storeKey = "t21-lead:" + ((model.meta && model.meta.id) || "model");
-    const checkKey = "t21-checks:" + ((model.meta && model.meta.id) || "model");
+    const storeKey = "business-track-lead:" + ((model.meta && model.meta.id) || "model");
+    const checkKey = "business-track-checks:" + ((model.meta && model.meta.id) || "model");
     let values = Object.assign({}, defaults, opts.standalone ? readStore(storeKey) : {}, readQuery());
 
     rootEl.innerHTML = render(sk, model, opts);

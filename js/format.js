@@ -1,4 +1,4 @@
-/* Русское форматирование чисел для калькулятора Т21. */
+/* Русское форматирование чисел для калькулятора BUSINESS TRACK. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;

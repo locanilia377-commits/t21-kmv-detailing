@@ -1,4 +1,4 @@
-/* Страница-шаблон Т21. Все числа и тексты берутся из data/model.json. */
+/* Страница-шаблон BUSINESS TRACK. Все числа и тексты берутся из data/model.json. */
 (function () {
   "use strict";
 
@@ -49,7 +49,7 @@
   }
 
   function storageKey() {
-    return "t21:" + ((model.meta && model.meta.id) || "model");
+    return "business-track:" + ((model.meta && model.meta.id) || "model");
   }
 
   function sameNum(a, b) {
@@ -313,7 +313,7 @@
   }
 
   function navHTML(items) {
-    return '<header class="nav"><div class="wrap nav-bar"><a class="brand" href="#top">Т21 <span>калькулятор ниши</span></a>' +
+    return '<header class="nav"><div class="wrap nav-bar"><a class="brand" href="#top">BUSINESS TRACK <span>калькулятор ниши</span></a>' +
       '<div class="nav-actions"><button type="button" class="btn" id="copy-link">Ссылка</button>' +
       '<button type="button" class="btn" id="reset-all">Сброс</button></div></div>' +
       '<div class="wrap nav-scroll">' + items.map(function (item) {
@@ -331,7 +331,7 @@
 
   function heroHTML() {
     const meta = model.meta || {};
-    return '<section class="hero" id="top"><p class="kicker">Бизнес-трекер Т21</p><h1>' + esc(meta.title || "Модель ниши") +
+    return '<section class="hero" id="top"><p class="kicker">BUSINESS TRACK</p><h1>' + esc(meta.title || "Модель ниши") +
       "</h1><p class=\"lede\">" + esc(meta.region || "") + "</p><p>" + esc(meta.variant || "") + "</p>" +
       "<p>Подставьте свои числа вместо типовых — прибыль, безубыточность и окупаемость пересчитаются сразу.</p>" +
       scenarioButtons() +
@@ -694,7 +694,7 @@
       ["cta", "Дальше", ctaHTML()],
       ["sources", "Источники", sourcesHTML()],
     ].filter(function (s) { return s[2]; });
-    document.title = (model.meta && model.meta.title) || document.title;
+    document.title = ((model.meta && model.meta.title) || "Калькулятор ниши") + " · BUSINESS TRACK";
     document.getElementById("app").innerHTML = navHTML(sections.map(function (s) { return [s[0], s[1]]; })) +
       '<main class="page"><div class="wrap">' + sections.map(function (s) { return s[2]; }).join("") + footerHTML() +
       "</div></main>" + dockHTML();
