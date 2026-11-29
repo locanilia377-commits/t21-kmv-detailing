@@ -1165,22 +1165,30 @@
 
   function countStudioNumbers() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const breakEvenIds = { bep_orders: 1, bep_orders_cash: 1, bep_revenue: 1, bep_leads: 1, bep_vs_capacity: 1 };
+    const unreachable = breakEvenUnreachable();
     document.querySelectorAll(".kpi b[data-out], .result-hero b[data-out]").forEach(function (el) {
       const id = el.dataset.out;
+      if (unreachable && breakEvenIds[id]) return;
       const target = run.env[id];
       if (typeof target !== "number" || !isFinite(target)) return;
       const fmt = el.dataset.fmt || "";
+      const finalText = T21Format.formatValue(target, fmt, unitOf(id));
       const started = performance.now();
       function frame(now) {
         if (el.dataset.counting !== "1") return;
         const p = Math.min(1, (now - started) / 720);
+        if (p >= 1) {
+          el.textContent = finalText;
+          delete el.dataset.counting;
+          return;
+        }
         const eased = 1 - Math.pow(1 - p, 3);
         el.textContent = T21Format.formatValue(target * eased, fmt, unitOf(id));
-        if (p < 1) requestAnimationFrame(frame);
+        requestAnimationFrame(frame);
       }
       el.dataset.counting = "1";
       requestAnimationFrame(frame);
-      setTimeout(function () { delete el.dataset.counting; }, 800);
     });
   }
 

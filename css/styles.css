@@ -241,6 +241,13 @@ h3 { font-size: 1.05rem; margin: 0 0 8px; }
 .kpi em { font-style: normal; color: var(--muted); font-size: 12px; }
 .pos { color: var(--good); }
 .neg { color: var(--bad); }
+.kpi b.neg, .result-hero b.neg, .stat b.neg, .highlight b.neg, .lead-result .big.neg, .result-row b.neg, .dock b.neg {
+  color: var(--bad);
+  text-shadow: none;
+}
+.kpi b.pos, .result-hero b.pos, .stat b.pos, .highlight b.pos, .result-row b.pos, .dock b.pos {
+  color: var(--good);
+}
 
 .legend, .grades { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 0; margin: 14px 0 0; list-style: none; }
 .legend li, .grades li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
