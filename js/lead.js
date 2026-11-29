@@ -224,7 +224,7 @@
     return (
       '<div class="lead-grid">' +
         '<form class="lead-card" autocomplete="off">' +
-          '<p class="kicker">Лид-магнит</p>' +
+          '<p class="kicker">Короткий расчёт</p>' +
           '<h3>' + esc(sk.title || "Сколько заявок вы теряете до оплаты") + "</h3>" +
           (sk.subtitle ? '<p>' + esc(sk.subtitle) + "</p>" : "") +
           (sk.benchmarks ? '<p class="muted small">' + esc(sk.benchmarks) + "</p>" : "") +

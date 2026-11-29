@@ -321,21 +321,23 @@
       }).join("") + "</div></header>";
   }
 
-  function scenarioButtons() {
+  function scenarioButtons(withNote) {
     return '<div class="seg" role="group" aria-label="Сценарий">' +
       Object.keys(model.scenarios).map(function (key) {
         return '<button type="button" data-scenario="' + key + '">' + esc(model.scenarios[key].name) + "</button>";
       }).join("") + "</div>" +
-      '<p id="scenario-note" class="small" hidden>Сценарий сброшен: в расчёте ваши цифры, не готовый набор.</p>';
+      (withNote ? '<p id="scenario-note" class="small" hidden>Сценарий сброшен: в расчёте ваши цифры, не готовый набор.</p>' : "");
   }
 
   function heroHTML() {
     const meta = model.meta || {};
-    return '<section class="hero" id="top"><p class="kicker">BUSINESS TRACK</p><h1>' + esc(meta.title || "Модель ниши") +
-      "</h1><p class=\"lede\">" + esc(meta.region || "") + "</p><p>" + esc(meta.variant || "") + "</p>" +
-      "<p>Подставьте свои числа вместо типовых — прибыль, безубыточность и окупаемость пересчитаются сразу.</p>" +
-      scenarioButtons() +
-      '<p id="edited-count" class="small muted"></p>' +
+    return '<section class="hero" id="top"><div class="hero-grid"><p class="kicker">BUSINESS TRACK</p><h1>Детейлинг, плёнка и тонировка в КМВ</h1>' +
+      '<div class="hero-stage" aria-hidden="true"><img src="img/studio-car.svg" alt=""><span class="light-sweep"></span></div>' +
+      '<div class="hero-rest"><p class="lede">Калькулятор для студии оклейки, PPF и тонировки. Подставьте свои числа — прибыль, безубыточность и окупаемость пересчитаются сразу.</p>' +
+      '<p class="hero-full">' + esc(meta.title || "") + "</p>" +
+      '<p class="hero-full">' + esc(meta.region || "") + "</p>" +
+      scenarioButtons(true) +
+      '<p id="edited-count" class="small muted"></p></div></div>' +
       '<div class="kpis">' +
       '<article class="kpi"><span>Прибыль в месяц</span><b data-out="profit_month" data-fmt="money0" data-sign="profit_month"></b><em>рентабельность <span data-out="net_margin" data-fmt="pct1" data-sign="net_margin"></span></em></article>' +
       '<article class="kpi"><span>Заказы в месяц</span><b data-out="orders" data-fmt="num1"></b><em>мощность <span data-out="orders_capacity" data-fmt="num1"></span></em></article>' +
@@ -486,22 +488,36 @@
     return html;
   }
 
-  function economicsHTML(groups, blocks) {
+  function haninSection() {
     const hanin = model.hanin_table;
-    let haninHTML = "";
-    if (hanin && hanin.rows) {
-      haninHTML = "<h3>Метрики Ханина</h3><p class=\"small muted\">" + esc(hanin.base_state || "") +
-        " Вклад в таблице — иллюстрация опубликованного базового состояния, не живой пересчёт. Живые цифры — в панели справа и в списке формул.</p>" +
-        '<div class="table-wrap"><table><thead><tr>' +
-        ["Метрика", "База", "Цель", "Изменение", "Вклад, ₽/мес", "Источник", "Владелец"].map(function (h) {
-          return "<th>" + esc(h) + "</th>";
-        }).join("") + "</tr></thead><tbody>" + hanin.rows.map(function (row) {
-          const contrib = typeof row.contribution_rub_month === "number" ? T21Format.formatValue(row.contribution_rub_month, "signedMoney") : esc(row.contribution_rub_month);
-          return "<tr><td>" + esc(row.metric) + '<div class="src-note">' + esc(row.note || "") + "</div></td><td>" + esc(row.base) +
-            "</td><td>" + esc(row.target) + "</td><td>" + esc(row.change) + "</td><td class=\"num\">" + contrib + "</td><td>" +
-            esc(row.source || "") + "</td><td>" + esc(row.owner || "") + "</td></tr>";
-        }).join("") + "</tbody></table></div>";
-    }
+    if (!hanin || !hanin.rows) return "";
+    return '<section class="section" id="hanin"><p class="kicker">Ханин</p><h2>Метрики, которые двигают прибыль</h2><p class="small muted">' +
+      esc(hanin.base_state || "") +
+      " Вклад в таблице — иллюстрация опубликованного базового состояния, не живой пересчёт. Живые цифры — в панели экономики.</p>" +
+      '<div class="table-wrap"><table><thead><tr>' +
+      ["Метрика", "База", "Цель", "Изменение", "Вклад, ₽/мес", "Источник", "Владелец"].map(function (h) {
+        return "<th>" + esc(h) + "</th>";
+      }).join("") + "</tr></thead><tbody>" + hanin.rows.map(function (row) {
+        const contrib = typeof row.contribution_rub_month === "number" ? T21Format.formatValue(row.contribution_rub_month, "signedMoney") : esc(row.contribution_rub_month);
+        return "<tr><td>" + esc(row.metric) + '<div class="src-note">' + esc(row.note || "") + "</div></td><td>" + esc(row.base) +
+          "</td><td>" + esc(row.target) + "</td><td>" + esc(row.change) + "</td><td class=\"num\">" + contrib + "</td><td>" +
+          esc(row.source || "") + "</td><td>" + esc(row.owner || "") + "</td></tr>";
+      }).join("") + "</tbody></table></div></section>";
+  }
+
+  function scenariosSection() {
+    if (!model.scenarios) return "";
+    const cards = Object.keys(model.scenarios).map(function (key) {
+      const sc = model.scenarios[key];
+      return '<article class="card"><p class="tag">' + esc(key) + "</p><h3>" + esc(sc.name) + "</h3>" +
+        '<button type="button" class="btn" data-scenario="' + key + '">Показать ' + esc(sc.name) + "</button></article>";
+    }).join("");
+    return '<section class="section" id="scenarios"><p class="kicker">Сценарии</p><h2>Консервативный, базовый, сильный</h2>' +
+      '<p class="prose">Три готовых набора типовых значений. Любая правка после этого становится вашими цифрами.</p>' +
+      '<div class="cards cols-2">' + cards + "</div></section>";
+  }
+
+  function economicsHTML(groups, blocks) {
     const rest = Object.keys(groups).filter(function (g) {
       return ["market", "funnel", "channels", "ltv", "capacity", "costs", "capex", "services"].indexOf(g) === -1;
     });
@@ -515,7 +531,7 @@
       "<h3>Расходы</h3>" + fieldsBlock(groups.costs, GROUP_NOTE.costs) +
       "<h3>Стартовые вложения</h3>" + fieldsBlock(groups.capex, "Срок амортизации и резерв меняют окупаемость, но не кассу месяца напрямую — смотрите денежный результат рядом с прибылью.") +
       rest.map(function (g) { return "<h3>" + esc(GROUP_LABEL[g] || g) + "</h3>" + fieldsBlock(groups[g], ""); }).join("") +
-      metricsHTML() + haninHTML +
+      metricsHTML() +
       '</div><aside class="results" id="results"><h3>Итог месяца</h3><p class="muted small" id="scenario-label"></p>' +
       '<div class="result-hero"><span class="muted small">Чистая прибыль</span><b data-out="profit_month" data-fmt="money0" data-sign="profit_month"></b>' +
       '<span class="small">Деньгами <span data-out="cash_profit_month" data-fmt="money0" data-sign="cash_profit_month"></span></span></div>' +
@@ -625,6 +641,12 @@
     return html;
   }
 
+  function publicImportant(list) {
+    return (list || []).filter(function (t) {
+      return !/зацепить|Авитейл|не отправлял|не публиковал|деньги не трат|model\.json/i.test(String(t));
+    });
+  }
+
   function ice(label, score) {
     const n = typeof score === "number" ? score : 0;
     const w = Math.max(0, Math.min(100, n / 10 * 100));
@@ -634,7 +656,7 @@
   function leadSection() {
     if (!model.lead_magnet) return "";
     const opt = (model.lead_magnet.options || []).filter(function (o) { return o.id === model.lead_magnet.recommended; })[0];
-    return '<section class="section" id="lead"><p class="kicker">08 · Лид-магнит</p><h2>Сколько заявок теряется до оплаты</h2>' +
+    return '<section class="section" id="lead"><p class="kicker">08 · Расчёт заявок</p><h2>Сколько заявок теряется до оплаты</h2>' +
       (opt ? "<p class=\"prose\">" + esc(opt.hook || "") + "</p>" : "") +
       '<div id="lead-mount"></div><p class="small"><a href="lead.html">Отдельная короткая страница расчёта</a> — её можно отправить без остальной модели.</p></section>';
   }
@@ -643,10 +665,10 @@
     const gaps = model.gaps || [];
     const important = (model.meta && model.meta.important) || [];
     return '<section class="section" id="cta"><p class="kicker">09 · Дальше</p><h2>Разобрать цифры на вашей студии</h2>' +
-      '<p class="prose">Калькулятор показывает, как устроена типовая студия. Следующий шаг трекера — заменить допущения фактом и взять одну гипотезу на спринт.</p>' +
+      '<p class="prose">Калькулятор показывает, как устроена типовая студия. Дальше можно подставить факты вашей студии и выбрать одну гипотезу на ближайший шаг.</p>' +
       '<button type="button" class="btn-cta" disabled>Оставить заявку — контакт будет здесь</button>' +
-      '<p class="placeholder">Плейсхолдер. Телефон, почта и мессенджер намеренно не указаны: перед публикацией поставьте сюда свой способ связи.</p>' +
-      '<div class="disclaimer"><b>Оговорка.</b><ul class="clean">' + important.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
+      '<p class="placeholder">Телефон и мессенджер пока не указаны.</p>' +
+      '<div class="disclaimer"><b>Оговорка.</b><ul class="clean">' + publicImportant(important).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
       "</ul><p>Расчёт не гарантирует прибыль, окупаемость и количество заявок.</p></div>" +
       (gaps.length ? "<h3>Чего в данных нет</h3><ul class=\"clean\">" + gaps.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul>" : "") +
       "</section>";
@@ -670,8 +692,8 @@
 
   function footerHTML() {
     const meta = model.meta || {};
-    return '<footer class="footer">Модель ' + esc(meta.id || "") + " · версия " + esc(meta.version || "") + " · " +
-      esc(meta.date || "") + " · " + esc(meta.methodology || "") + "<br>Период по умолчанию: " + esc(meta.period || "") +
+    return '<footer class="footer">BUSINESS TRACK · ' + esc(meta.date || "") +
+      "<br>Период по умолчанию: " + esc(meta.period || "") +
       ". Свои цифры хранятся в браузере и в ссылке.</footer>";
   }
 
@@ -683,13 +705,15 @@
   function render(groups, blocks) {
     const sections = [
       ["top", "Сводка", heroHTML()],
-      ["market", "Рынок", marketHTML(groups)],
-      ["segments", "Клиенты", segmentsHTML()],
-      ["canvas", "Канва", canvasHTML()],
       ["economics", "Экономика", economicsHTML(groups, blocks)],
       ["funnel", "Воронка", funnelHTML(groups)],
+      ["canvas", "Канва", canvasHTML()],
+      ["hanin", "Ханин", haninSection()],
       ["sensitivity", "Чувствительность", sensitivityHTML()],
+      ["scenarios", "Сценарии", scenariosSection()],
       ["bottleneck", "Узкое место", bottleneckHTML()],
+      ["market", "Рынок", marketHTML(groups)],
+      ["segments", "Клиенты", segmentsHTML()],
       ["lead", "Заявки", leadSection()],
       ["cta", "Дальше", ctaHTML()],
       ["sources", "Источники", sourcesHTML()],
@@ -733,6 +757,7 @@
   }
 
   function paintOut() {
+    document.querySelectorAll("[data-counting]").forEach(function (el) { delete el.dataset.counting; });
     const env = run.env;
     const hideBreakEven = breakEvenUnreachable();
     const breakEvenIds = { bep_orders: 1, bep_orders_cash: 1, bep_revenue: 1, bep_leads: 1, bep_vs_capacity: 1 };
@@ -1126,6 +1151,52 @@
     syncAll();
     recalc();
     persist();
+    initStudioMotion();
+    countStudioNumbers();
+  }
+
+  function initStudioMotion() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nodes = document.querySelectorAll(".section, .kpi, .hero-stage, .results");
+    if (!("IntersectionObserver" in window)) return;
+    nodes.forEach(function (node) { node.classList.add("will-reveal"); });
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-in");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
+    nodes.forEach(function (node) { observer.observe(node); });
+  }
+
+  function countStudioNumbers() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const breakEvenIds = { bep_orders: 1, bep_orders_cash: 1, bep_revenue: 1, bep_leads: 1, bep_vs_capacity: 1 };
+    const unreachable = breakEvenUnreachable();
+    document.querySelectorAll(".kpi b[data-out], .result-hero b[data-out]").forEach(function (el) {
+      const id = el.dataset.out;
+      if (unreachable && breakEvenIds[id]) return;
+      const target = run.env[id];
+      if (typeof target !== "number" || !isFinite(target)) return;
+      const fmt = el.dataset.fmt || "";
+      const finalText = T21Format.formatValue(target, fmt, unitOf(id));
+      const started = performance.now();
+      function frame(now) {
+        if (el.dataset.counting !== "1") return;
+        const p = Math.min(1, (now - started) / 720);
+        if (p >= 1) {
+          el.textContent = finalText;
+          delete el.dataset.counting;
+          return;
+        }
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = T21Format.formatValue(target * eased, fmt, unitOf(id));
+        requestAnimationFrame(frame);
+      }
+      el.dataset.counting = "1";
+      requestAnimationFrame(frame);
+    });
   }
 
   fetch("data/model.json")
