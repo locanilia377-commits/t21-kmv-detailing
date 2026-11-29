@@ -2079,9 +2079,9 @@
    "id": "lost_orders_conv",
    "name": "Потеря заказов от недоходимости заявки до оплаты (до целевой +10 п.п. доходимости)",
    "unit": "шт./мес",
-   "expr": "leads_month * 0.10 * conv_booking_paid * apc_month",
+   "expr": "leads_month * min(0.10, max(1 - conv_lead_booking, 0)) * conv_booking_paid * apc_month",
    "group": "funnel",
-   "description": "Для лид-магнита: «сколько вы теряете»; 0.10 = +10 п.п. conv_lead_booking",
+   "description": "Для лид-магнита: прирост доходимости заявки до записи на 10 п.п., но не выше 100%. Если все заявки уже записываются, потеря равна нулю.",
    "status": "calculation"
   },
   {
@@ -2097,9 +2097,9 @@
    "id": "lost_cm_conv",
    "name": "Потеря вклада в месяц",
    "unit": "₽/мес",
-   "expr": "lost_orders_conv * cm_after_all_var",
+   "expr": "lost_orders_conv * (cm_order - tax_rate * avg_check)",
    "group": "funnel",
-   "description": "Для лид-магнита",
+   "description": "Для лид-магнита. Реклама тех же заявок уже оплачена, поэтому распределённый CAC повторно не вычитается; налог с чека вычитается. Совпадает с приростом profit_month, пока посты не упираются в мощность.",
    "status": "calculation"
   }
  ],

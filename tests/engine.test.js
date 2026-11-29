@@ -61,6 +61,27 @@ const cons = compute(model, model.scenarios.conservative.overrides, compiled);
 assert(cons.results.payback_months === null, "conservative payback null");
 assert(cons.results.cash_profit_month < 0, "conservative cash loss");
 
+const booked = compute(model, { leads_month: 20, conv_lead_booking: 1, conv_booking_paid: 1 }, compiled);
+assert(Math.abs(booked.results.lost_orders_conv) < 1e-9, "100% booking leaves no conversion loss, got " + booked.results.lost_orders_conv);
+assert(Math.abs(booked.results.lost_cm_conv) < 1e-6, "100% booking leaves no contribution loss");
+
+const almost = compute(model, { leads_month: 100, conv_lead_booking: 0.95, conv_booking_paid: 0.8 }, compiled);
+close(almost.results.lost_orders_conv, 5, "uplift capped at the remaining 5 п.п.");
+
+const spare = compute(model, { leads_month: 50 }, compiled);
+const raised = compute(model, { leads_month: 50, conv_lead_booking: 0.52 }, compiled);
+close(raised.results.profit_month - spare.results.profit_month, spare.results.lost_cm_conv, "lost contribution equals profit delta when capacity is free");
+
+const priced = compute(model, { price_tint: 18000 }, compiled);
+const unindexed = compute(model, { price_tint: 18000, price_index: 1 }, compiled).results.avg_check;
+const desired = priced.results.avg_check;
+const applied = compute(model, { price_tint: 18000, price_index: desired / unindexed }, compiled);
+close(applied.results.avg_check, desired, "price index against current prices keeps the check");
+
+const cheap = compute(model, { price_index: 0.3 }, compiled);
+assert(cheap.results.cm_after_all_var < 0, "very low price has negative contribution");
+assert(cheap.results.bep_orders < 0, "raw break-even formula stays negative; the page labels it unreachable");
+
 if (failed) {
   console.error(failed + " assertion(s) failed");
   process.exit(1);

@@ -127,7 +127,7 @@
     Object.keys(state.overrides).sort().forEach(function (id) {
       q.set(id, T21Format.queryNumber(state.overrides[id]));
     });
-    if (state.scenario && state.scenario !== "base") q.set("scenario", state.scenario);
+    q.set("scenario", state.scenario || "base");
     const qs = q.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || ""));
   }
@@ -727,16 +727,24 @@
     model.parameters.forEach(function (p) { syncControl(p.id, null); });
   }
 
+  function breakEvenUnreachable() {
+    const cm = run.env.cm_after_all_var;
+    return typeof cm !== "number" || !isFinite(cm) || cm <= 0;
+  }
+
   function paintOut() {
     const env = run.env;
+    const hideBreakEven = breakEvenUnreachable();
+    const breakEvenIds = { bep_orders: 1, bep_orders_cash: 1, bep_revenue: 1, bep_leads: 1, bep_vs_capacity: 1 };
     document.querySelectorAll("[data-out]").forEach(function (el) {
       const id = el.dataset.out;
       if (!id) return;
       const v = env[id];
-      el.textContent = T21Format.formatValue(v, el.dataset.fmt || "", el.dataset.unit || unitOf(id));
+      if (hideBreakEven && breakEvenIds[id]) el.textContent = "недостижима";
+      else el.textContent = T21Format.formatValue(v, el.dataset.fmt || "", el.dataset.unit || unitOf(id));
       if (el.hasAttribute("data-sign")) {
         el.classList.toggle("neg", typeof v === "number" && v < 0);
-        el.classList.toggle("pos", typeof v === "number" && v > 0);
+        el.classList.toggle("pos", typeof v === "number" && v > 0 && !(hideBreakEven && breakEvenIds[id]));
       }
     });
   }
@@ -766,11 +774,12 @@
     const box = document.getElementById("gauge");
     if (!box) return;
     const env = run.env;
+    const bepValue = breakEvenUnreachable() ? null : env.bep_orders;
     const rows = [
       ["Спрос", env.orders_demand, "g-demand"],
       ["Мощность", env.orders_capacity, "g-cap"],
       ["Факт", env.orders, "g-fact"],
-      ["Безуб.", env.bep_orders, "g-bep"],
+      ["Безуб.", bepValue, "g-bep"],
     ];
     const nums = rows.map(function (r) { return r[1]; }).filter(function (v) { return typeof v === "number" && isFinite(v); });
     if (!nums.length) {
@@ -781,9 +790,10 @@
     box.innerHTML = rows.map(function (r) {
       const v = r[1];
       const ok = typeof v === "number" && isFinite(v);
-      const w = ok ? Math.max(0, Math.min(100, v / max * 100)) : 0;
+      const w = ok && v > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0;
+      const label = r[0] === "Безуб." && breakEvenUnreachable() ? "недостижима" : (ok ? T21Format.formatValue(v, "num1") : "—");
       return '<div class="g-row"><span>' + r[0] + '</span><div class="g-track"><i class="' + r[2] + '" style="width:' + w +
-        '%"></i></div><b>' + (ok ? T21Format.formatValue(v, "num1") : "—") + "</b></div>";
+        '%"></i></div><b>' + label + "</b></div>";
     }).join("") + '<p class="muted small">Безуб. — заказов до нуля прибыли. Факт — меньшее из спроса и мощности.</p>';
   }
 
@@ -899,7 +909,10 @@
     const box = document.getElementById("bn-verdict");
     let text = "";
     let active = "B1";
-    if (typeof env.bep_vs_capacity === "number" && env.bep_vs_capacity > 1) {
+    if (breakEvenUnreachable()) {
+      active = "B2";
+      text = "Вклад одного заказа после налога не покрывает переменные расходы. Точка безубыточности недостижима: больше заявок этот минус не закрывает.";
+    } else if (typeof env.bep_vs_capacity === "number" && env.bep_vs_capacity > 1) {
       active = "B2";
       text = "При этих цифрах точка безубыточности выше мощности постов. Больше заявок месяц не спасают: не сходятся чек, микс и постоянные расходы.";
     } else if (typeof env.load_pct === "number" && env.load_pct >= 0.999) {
@@ -934,7 +947,10 @@
   function paintWarn() {
     const el = document.getElementById("cap-warn");
     if (!el) return;
-    if (typeof run.env.bep_vs_capacity === "number" && run.env.bep_vs_capacity > 1) {
+    if (breakEvenUnreachable()) {
+      el.hidden = false;
+      el.textContent = "Вклад заказа после маркетинга и налога не положительный: безубыточность недостижима ни при каком числе заказов.";
+    } else if (typeof run.env.bep_vs_capacity === "number" && run.env.bep_vs_capacity > 1) {
       el.hidden = false;
       el.textContent = "Безубыточность выше мощности: при таком чеке и затратах плюс недостижим, даже если посты забиты.";
     } else el.hidden = true;
@@ -1097,6 +1113,7 @@
       window.T21Lead.mount(leadMount, model, {
         compiled: compiled,
         baseAvg: baseRun.results.avg_check,
+        getContextOverrides: function () { return Object.assign({}, state.overrides); },
         prefill: {
           leads: leads,
           bookings: leads * c1,
